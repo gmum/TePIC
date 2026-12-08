@@ -1,18 +1,25 @@
-# TePIC
+# TePIC: Text-Driven Prototypes for Image Classification
+
+<p align="center">
+  <img src="assets/teaser.png" alt="TePIC names the channels behind a prediction and renders each prompt with FLUX" width="100%">
+</p>
 
 TePIC explains the channels of an image classifier with short text prompts. For every input image it takes the
-four most active channels and writes one prompt per channel, each describing a single visual concept
+top-K channels behind the prediction and writes one prompt per channel, each describing a single visual concept
 (texture, color, shape, part, ...). A language model is trained with GRPO so that a text-to-image model
-(FLUX.1-schnell), given the prompt, produces images that activate *only* that channel of the classifier.
+(FLUX.1-schnell), given the prompt, produces images that activate *only* that channel of the classifier. The text
+is therefore both the name of the concept and the exact condition that generates its prototypes. The classifier
+and the text-to-image model stay frozen.
 
-```
-image ──► classifier ──► top-4 channels ──► local evidence (peak location, crop caption)
-                                                   │
-                         Qwen2.5-7B + LoRA  ◄──────┘
-                                │  4 prompts
-                                ▼
-                  FLUX.1-schnell prototypes ──► purity on the frozen classifier  (reward)
-```
+## Method
+
+<p align="center">
+  <img src="assets/method.png" alt="Overview of TePIC" width="100%">
+</p>
+
+1. **Channel evidence.** For the top-K channels of the prediction, BLIP-2 captions a crop around each activation peak and the full image.
+2. **Concept naming policy.** Qwen2.5-7B + LoRA reads this evidence and samples G completions, each with one prompt per channel.
+3. **Generative purity reward.** FLUX.1-schnell renders each prompt and the frozen classifier measures the channel activations at the peak. A prompt is rewarded when its target channel dominates the other channels; rewards are normalized within the group and GRPO updates the LoRA weights.
 
 ## Install
 
